@@ -7,7 +7,8 @@ import {
   savePhoto,
   saveProject,
 } from "../services/storage";
-import type { Photo, Project } from "../types";
+import { removePlanMeasurements } from "../services/planBuilder";
+import type { Measurement, Photo, Plan, Project, ScaleReference } from "../types";
 
 interface ProjectStore {
   project: Project | null;
@@ -16,6 +17,9 @@ interface ProjectStore {
   initialize: () => Promise<void>;
   addPhoto: (photo: Photo, blob: Blob) => Promise<void>;
   updatePhotoAddress: (photoId: string, address: string) => Promise<void>;
+  updatePhotoScale: (photoId: string, scale: ScaleReference) => Promise<void>;
+  addMeasurement: (measurement: Measurement) => Promise<void>;
+  updatePlan: (plan: Plan) => Promise<void>;
   deletePhoto: (photoId: string) => Promise<void>;
   reorderPhotos: (photoId: string, direction: "up" | "down") => Promise<void>;
 }
@@ -77,16 +81,59 @@ export const useProjectStore = create<ProjectStore>((set, get) => ({
     set({ project: updatedProject });
   },
 
+  updatePhotoScale: async (photoId, scale) => {
+    const project = get().project;
+    if (!project) throw new Error("El proyecto todavía no está disponible.");
+    if (!project.photos.some((photo) => photo.id === photoId)) {
+      throw new Error("No se encontró la fotografía en el proyecto.");
+    }
+    const updatedProject = {
+      ...project,
+      photos: project.photos.map((photo) => (photo.id === photoId ? { ...photo, scale } : photo)),
+    };
+    await saveProject(updatedProject);
+    set({ project: updatedProject });
+  },
+
+  addMeasurement: async (measurement) => {
+    const project = get().project;
+    if (!project) throw new Error("El proyecto todavía no está disponible.");
+    const photo = project.photos.find((item) => item.id === measurement.photoId);
+    if (!photo?.scale) {
+      throw new Error("Calibra la escala de la fotografía antes de medir.");
+    }
+    const updatedProject = {
+      ...project,
+      measurements: [measurement, ...project.measurements],
+    };
+    await saveProject(updatedProject);
+    set({ project: updatedProject });
+  },
+
+  updatePlan: async (plan) => {
+    const project = get().project;
+    if (!project) throw new Error("El proyecto todavía no está disponible.");
+    const updatedProject = { ...project, plan };
+    await saveProject(updatedProject);
+    set({ project: updatedProject });
+  },
+
   deletePhoto: async (photoId) => {
     const project = get().project;
     if (!project) throw new Error("El proyecto todavía no está disponible.");
     const photo = project.photos.find((item) => item.id === photoId);
     if (!photo) throw new Error("No se encontró la fotografía en el proyecto.");
+    const removedMeasurementIds = new Set(
+      project.measurements.filter((item) => item.photoId === photoId).map((item) => item.id),
+    );
     const updatedProject = {
       ...project,
       photos: project.photos.filter((item) => item.id !== photoId),
       measurements: project.measurements.filter((item) => item.photoId !== photoId),
     };
+    if (project.plan) {
+      updatedProject.plan = removePlanMeasurements(project.plan, removedMeasurementIds);
+    }
     await removePhoto(updatedProject, photo.blobKey);
     set({ project: updatedProject });
   },

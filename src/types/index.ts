@@ -8,6 +8,10 @@ export interface ScaleReference {
   method: "aruco" | "manual";
   pixelsPerMeter: number;
   referenceLabel: string;
+  referenceLengthMeters: number;
+  referenceLengthUncertaintyMeters: number;
+  referencePixels: number;
+  referencePixelUncertainty: number;
 }
 
 export interface Point2D {
@@ -21,14 +25,17 @@ export interface Measurement {
   pointA: Point2D;
   pointB: Point2D;
   realLengthMeters: number;
+  uncertaintyMeters: number;
   label: string;
 }
 
 export interface Segment {
   id: string;
+  measurementId: string;
   start: Point2D;
   end: Point2D;
   lengthMeters: number;
+  uncertaintyMeters: number;
   label: string;
 }
 
