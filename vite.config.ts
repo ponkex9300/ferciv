@@ -22,22 +22,45 @@ export default defineConfig(({ mode }) => {
       VitePWA({
         registerType: 'autoUpdate',
         manifest: {
-          name: 'Ferciv · Medición de espacios',
+          name: 'Ferciv',
           short_name: 'Ferciv',
           description: 'Captura fotografías, medidas y planos de tus proyectos.',
-          lang: 'es-MX',
+          lang: 'es',
           theme_color: '#172032',
           background_color: '#f5f7fa',
           display: 'standalone',
+          orientation: 'portrait',
           start_url: '/',
+          scope: '/',
           icons: [
             {
-              src: '/images/app-icon.svg',
-              sizes: 'any',
-              type: 'image/svg+xml',
+              src: '/images/icon-192.png',
+              sizes: '192x192',
+              type: 'image/png',
               purpose: 'any',
             },
+            {
+              src: '/images/icon-512.png',
+              sizes: '512x512',
+              type: 'image/png',
+              purpose: 'any',
+            },
+            {
+              src: '/images/icon-maskable-512.png',
+              sizes: '512x512',
+              type: 'image/png',
+              purpose: 'maskable',
+            },
           ],
+        },
+        workbox: {
+          globPatterns: [
+            '**/*.{js,css,html,ico,png,svg,webmanifest,webp,jpg,jpeg,woff,woff2,ttf,eot}',
+          ],
+          maximumFileSizeToCacheInBytes: 3 * 1024 * 1024,
+          navigateFallback: 'index.html',
+          // External API responses, including Nominatim, stay network-only.
+          runtimeCaching: [],
         },
       }),
       figmaSiteConfiguration(readSiteConfiguration()),

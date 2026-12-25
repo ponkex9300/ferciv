@@ -10,6 +10,9 @@
     "test": "vitest run",
     "format": "oxfmt"
   },
+  "engines": {
+    "node": ">=20"
+  },
   "dependencies": {
     "dxf-writer": "^1.18.4",
     "idb": "^8.0.4",
